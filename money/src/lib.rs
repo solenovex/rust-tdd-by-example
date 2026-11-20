@@ -1,5 +1,17 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+pub struct Dollar{
+    amount: i32
+}
+
+impl Dollar {
+    pub fn new(amount: i32) -> Self {
+        Self{
+            amount
+        }
+    }
+
+    pub fn times(&mut self, multiplier: i32) {
+        self.amount *= multiplier;
+    }
 }
 
 #[cfg(test)]
@@ -7,8 +19,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+    fn test_multiplication() {
+        let mut five = Dollar::new(5);
+        five.times(2);
+        assert_eq!(10, five.amount);
     }
 }

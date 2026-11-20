@@ -1,2 +1,5 @@
 /target
+.vscode/
+AGENTS.md
+AGENTS.CHN.md
 .DS_Store
