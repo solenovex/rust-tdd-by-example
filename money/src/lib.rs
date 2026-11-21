@@ -10,6 +10,10 @@ impl Dollar {
     pub fn times(&self, multiplier: i32) -> Dollar {
         Dollar::new(self.amount * multiplier)
     }
+
+    pub fn equals(&self, other: &Dollar) -> bool {
+        self.amount == other.amount
+    }
 }
 
 #[cfg(test)]
@@ -23,5 +27,11 @@ mod tests {
         assert_eq!(10, product.amount);
         product = five.times(3);
         assert_eq!(15, product.amount);
+    }
+
+    #[test]
+    fn test_equality() {
+        assert!(Dollar::new(5).equals(&Dollar::new(5)));
+        assert!(!Dollar::new(5).equals(&Dollar::new(6)));
     }
 }
