@@ -1,3 +1,11 @@
+pub trait Money {
+    fn amount(&self) -> i32;
+
+    fn equals(&self, other: &Self) -> bool {
+        self.amount() == other.amount()
+    }
+}
+
 pub struct Dollar {
     amount: i32,
 }
@@ -10,9 +18,11 @@ impl Dollar {
     pub fn times(&self, multiplier: i32) -> Dollar {
         Dollar::new(self.amount * multiplier)
     }
+}
 
-    pub fn equals(&self, other: &Dollar) -> bool {
-        self.amount == other.amount
+impl Money for Dollar {
+    fn amount(&self) -> i32 {
+        self.amount
     }
 }
 
@@ -28,9 +38,11 @@ impl Franc {
     pub fn times(&self, multiplier: i32) -> Franc {
         Franc::new(self.amount * multiplier)
     }
+}
 
-    pub fn equals(&self, other: &Franc) -> bool {
-        self.amount == other.amount
+impl Money for Franc {
+    fn amount(&self) -> i32 {
+        self.amount
     }
 }
 
@@ -56,5 +68,7 @@ mod tests {
     fn test_equality() {
         assert!(Dollar::new(5).equals(&Dollar::new(5)));
         assert!(!Dollar::new(5).equals(&Dollar::new(6)));
+        assert!(Franc::new(5).equals(&Franc::new(5)));
+        assert!(!Franc::new(5).equals(&Franc::new(6)));
     }
 }
