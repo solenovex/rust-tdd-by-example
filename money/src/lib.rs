@@ -7,6 +7,10 @@ pub trait Expression {
     fn plus<E: Expression>(self, addend: E) -> Sum<Self, E>
     where
         Self: Sized;
+
+    fn times(&self, multiplier: i32) -> Self
+    where
+        Self: Sized;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,10 +22,6 @@ pub struct Money {
 impl Money {
     pub fn new(amount: i32, currency: &'static str) -> Self {
         Self { amount, currency }
-    }
-
-    pub fn times(&self, multiplier: i32) -> Self {
-        Self::new(self.amount * multiplier, self.currency)
     }
 
     pub fn equals(&self, other: &Self) -> bool {
@@ -48,6 +48,10 @@ impl Expression for Money {
     fn plus<E: Expression>(self, addend: E) -> Sum<Self, E> {
         Sum::new(self, addend)
     }
+
+    fn times(&self, multiplier: i32) -> Self {
+        Self::new(self.amount * multiplier, self.currency)
+    }
 }
 
 pub struct Sum<A: Expression, B: Expression> {
@@ -68,11 +72,15 @@ impl<A: Expression, B: Expression> Expression for Sum<A, B> {
         Money::new(augend.amount + addend.amount, to)
     }
 
-    fn plus<E: Expression>(self, _addend: E) -> Sum<Self, E>
+    fn plus<E: Expression>(self, addend: E) -> Sum<Self, E>
     where
         Self: Sized,
     {
-        todo!()
+        Sum::new(self, addend)
+    }
+
+    fn times(&self, multiplier: i32) -> Sum<A, B> {
+        Sum::new(self.augend.times(multiplier), self.addend.times(multiplier))
     }
 }
 
@@ -199,5 +207,27 @@ mod tests {
         bank.add_rate("CHF", "USD", 2);
         let result = bank.reduce(&five_bucks.plus(ten_francs), "USD");
         assert_eq!(dollar(10), result)
+    }
+
+    #[test]
+    fn test_sum_plus_money() {
+        let five_bucks = dollar(5);
+        let ten_francs = franc(10);
+        let mut bank = Bank::new();
+        bank.add_rate("CHF", "USD", 2);
+        let sum = Sum::new(five_bucks, ten_francs).plus(five_bucks);
+        let result = bank.reduce(&sum, "USD");
+        assert_eq!(dollar(15), result)
+    }
+
+    #[test]
+    fn test_sum_times() {
+        let five_bucks = dollar(5);
+        let ten_francs = franc(10);
+        let mut bank = Bank::new();
+        bank.add_rate("CHF", "USD", 2);
+        let sum = Sum::new(five_bucks, ten_francs).times(2);
+        let result = bank.reduce(&sum, "USD");
+        assert_eq!(dollar(20), result)
     }
 }
