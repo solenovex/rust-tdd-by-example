@@ -1,5 +1,6 @@
 pub trait Fixture {
     fn set_up(&mut self) {}
+    fn tear_down(&mut self) {}
 }
 
 pub struct TestCase<T> {
@@ -14,7 +15,8 @@ impl<T: Fixture> TestCase<T> {
 
     pub fn run(&mut self) {
         self.fixture.set_up();
-        (self.method)(&mut self.fixture)
+        (self.method)(&mut self.fixture);
+        self.fixture.tear_down();
     }
 }
 
@@ -23,61 +25,44 @@ mod tests {
     use super::*;
 
     struct WasRun {
-        was_run: bool,
-        was_set_up: bool,
+        log: String,
     }
 
     impl WasRun {
         fn new() -> Self {
             Self {
-                was_run: false,
-                was_set_up: false,
+                log: String::new(),
             }
         }
 
         fn test_method(&mut self) {
-            self.was_run = true;
+            self.log.push_str("test_method ");
         }
     }
 
     impl Fixture for WasRun {
         fn set_up(&mut self) {
-            self.was_run = false;
-            self.was_set_up = true;
+            self.log = "set_up ".to_string();
+        }
+        fn tear_down(&mut self) {
+            self.log.push_str("tear_down ");
         }
     }
 
-    struct TestCaseTest {
-        test: TestCase<WasRun>,
-    }
+    struct TestCaseTest;
 
     impl TestCaseTest {
-        fn new() -> Self {
-            Self {
-                test: TestCase::new(WasRun::new(), WasRun::test_method),
-            }
-        }
-
-        fn test_running(&mut self) {
-            self.test.run();
-            assert!(self.test.fixture.was_run);
-        }
-
-        fn test_set_up(&mut self) {
-            self.test.run();
-            assert!(self.test.fixture.was_set_up);
+        fn test_template_method(&mut self) {
+            let mut test = TestCase::new(WasRun::new(), WasRun::test_method);
+            test.run();
+            assert_eq!("set_up test_method tear_down ", test.fixture.log);
         }
     }
 
-    impl Fixture for TestCaseTest {
-        fn set_up(&mut self) {
-            self.test = TestCase::new(WasRun::new(), WasRun::test_method);
-        }
-    }
+    impl Fixture for TestCaseTest {}
 
     #[test]
     fn run_tests() {
-        TestCase::new(TestCaseTest::new(), TestCaseTest::test_running).run();
-        TestCase::new(TestCaseTest::new(), TestCaseTest::test_set_up).run();
+        TestCase::new(TestCaseTest, TestCaseTest::test_template_method).run();
     }
 }
