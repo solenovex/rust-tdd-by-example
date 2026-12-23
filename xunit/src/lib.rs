@@ -13,10 +13,32 @@ impl<T: Fixture> TestCase<T> {
         Self { fixture, method }
     }
 
-    pub fn run(&mut self) {
+    pub fn run(&mut self) -> TestResult {
+        let mut result = TestResult::new();
+        result.test_started();
         self.fixture.set_up();
         (self.method)(&mut self.fixture);
         self.fixture.tear_down();
+        result
+    }
+}
+
+#[derive(Default)]
+pub struct TestResult {
+    run_count: usize,
+}
+
+impl TestResult {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn test_started(&mut self) {
+        self.run_count += 1;
+    }
+
+    pub fn summary(&self) -> String {
+        format!("{} run, 0 failed", self.run_count)
     }
 }
 
@@ -30,9 +52,7 @@ mod tests {
 
     impl WasRun {
         fn new() -> Self {
-            Self {
-                log: String::new(),
-            }
+            Self { log: String::new() }
         }
 
         fn test_method(&mut self) {
@@ -57,6 +77,12 @@ mod tests {
             test.run();
             assert_eq!("set_up test_method tear_down ", test.fixture.log);
         }
+
+        fn test_result(&mut self) {
+            let mut test = TestCase::new(WasRun::new(), WasRun::test_method);
+            let result = test.run();
+            assert_eq!("1 run, 0 failed", result.summary());
+        }
     }
 
     impl Fixture for TestCaseTest {}
@@ -64,5 +90,6 @@ mod tests {
     #[test]
     fn run_tests() {
         TestCase::new(TestCaseTest, TestCaseTest::test_template_method).run();
+        TestCase::new(TestCaseTest, TestCaseTest::test_result).run();
     }
 }
