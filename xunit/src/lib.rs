@@ -1,3 +1,5 @@
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
 pub trait Fixture {
     fn set_up(&mut self) {}
     fn tear_down(&mut self) {}
@@ -17,7 +19,15 @@ impl<T: Fixture> TestCase<T> {
         let mut result = TestResult::new();
         result.test_started();
         self.fixture.set_up();
-        (self.method)(&mut self.fixture);
+
+        if catch_unwind(AssertUnwindSafe(|| {
+            (self.method)(&mut self.fixture);
+        }))
+        .is_err()
+        {
+            result.test_failed();
+        }
+
         self.fixture.tear_down();
         result
     }
@@ -26,6 +36,7 @@ impl<T: Fixture> TestCase<T> {
 #[derive(Default)]
 pub struct TestResult {
     run_count: usize,
+    error_count: usize,
 }
 
 impl TestResult {
@@ -37,8 +48,12 @@ impl TestResult {
         self.run_count += 1;
     }
 
+    pub fn test_failed(&mut self) {
+        self.error_count += 1;
+    }
+
     pub fn summary(&self) -> String {
-        format!("{} run, 0 failed", self.run_count)
+        format!("{} run, {} failed", self.run_count, self.error_count)
     }
 }
 
@@ -57,6 +72,10 @@ mod tests {
 
         fn test_method(&mut self) {
             self.log.push_str("test_method ");
+        }
+
+        fn test_broken_method(&mut self) {
+            panic!("broken");
         }
     }
 
@@ -83,6 +102,19 @@ mod tests {
             let result = test.run();
             assert_eq!("1 run, 0 failed", result.summary());
         }
+
+        fn test_failed_result_formatting(&mut self) {
+            let mut result = TestResult::new();
+            result.test_started();
+            result.test_failed();
+            assert_eq!("1 run, 1 failed", result.summary());
+        }
+
+        fn test_failed_result(&mut self) {
+            let mut test = TestCase::new(WasRun::new(), WasRun::test_broken_method);
+            let result = test.run();
+            assert_eq!("1 run, 1 failed", result.summary(),);
+        }
     }
 
     impl Fixture for TestCaseTest {}
@@ -91,5 +123,7 @@ mod tests {
     fn run_tests() {
         TestCase::new(TestCaseTest, TestCaseTest::test_template_method).run();
         TestCase::new(TestCaseTest, TestCaseTest::test_result).run();
+        TestCase::new(TestCaseTest, TestCaseTest::test_failed_result_formatting).run();
+        TestCase::new(TestCaseTest, TestCaseTest::test_failed_result).run();
     }
 }
